@@ -12,6 +12,9 @@ if (ff) { const enc = run('ffmpeg -hide_banner -encoders') || ''; row(/libx264/.
 const py = run('python3 -c "import numpy, scipy; print(numpy.__version__, scipy.__version__)"'); row(!!py, 'python3 + numpy + scipy', py && ('numpy/scipy ' + py), 'pip3 install numpy scipy');
 const pil = !!run('python3 -c "import PIL; print(1)"'); console.log(`${pil ? 'ok  ' : 'note'}  Pillow ${pil ? '' : '(optional, for tools/sheet.py contact sheets)  fix: pip3 install pillow'}`);
 const macChrome = fs.existsSync('/Applications/Google Chrome.app'), linChrome = !!run('which google-chrome || which chromium || which chromium-browser');
-row(macChrome || linChrome || process.env.PV_CHANNEL === '', 'Google Chrome (or set PV_CHANNEL="" and run: npx playwright-core install chromium)', '', 'install Chrome from https://google.com/chrome');
+const winRoots = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean);
+const winChrome = process.platform === 'win32' && winRoots.some(r => fs.existsSync(path.join(r, 'Google', 'Chrome', 'Application', 'chrome.exe')));
+if (process.platform === 'win32') { const bash = require('./bash.js'); row(bash !== 'bash', 'Git Bash (the bash on PATH is often WSL, which cannot run tools/*.sh)', bash, 'install Git for Windows (https://git-scm.com)'); }
+row(macChrome || linChrome || winChrome || process.env.PV_CHANNEL === '', 'Google Chrome (or set PV_CHANNEL="" and run: npx playwright-core install chromium)', '', 'install Chrome from https://google.com/chrome');
 console.log(bad ? `\n${bad} problem(s) above.` : '\nAll good. Next: bash tools/new-project.sh my-video');
 process.exit(bad ? 1 : 0);

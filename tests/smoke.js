@@ -3,6 +3,7 @@
    scene loads -> stills render -> frames render -> synth writes a wav -> ffmpeg builds an mp4 with H.264 + AAC at the right size/duration.
    Also checks determinism: the same time must produce byte-identical stills.   npm test */
 const { execSync } = require('child_process'), fs = require('fs'), path = require('path'), assert = require('assert');
+const BASH = require('../tools/bash.js');
 const REPO = path.join(__dirname, '..'), P = path.join(REPO, 'projects', '_selftest');
 const sh = c => execSync(c, { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
 let pass = 0; const ok = (name, fn) => { try { fn(); pass++; console.log('PASS', name); } catch (e) { console.log('FAIL', name, '\n', e.message); cleanup(); process.exit(1); } };
@@ -18,7 +19,7 @@ ok('time moves the picture', () => assert(!fs.readFileSync(path.join(OUT, 'still
 ok('sub-frames render', () => { sh('node tools/render.js projects/_selftest --frames --workers 2'); assert.strictEqual(fs.readdirSync(path.join(OUT, 'frames')).length, 60); });
 ok('sound renders', () => { sh('python3 projects/_selftest/sound.py'); assert(fs.statSync(path.join(OUT, 'score.wav')).size > 100000); });
 ok('mp4 builds with video + audio', () => {
-  sh('bash tools/build.sh projects/_selftest'); const j = JSON.parse(sh(`ffprobe -v error -show_streams -of json ${path.join(OUT, '_selftest.mp4')}`));
+  sh(`"${BASH}" tools/build.sh projects/_selftest`); const j = JSON.parse(sh(`ffprobe -v error -show_streams -of json ${path.join(OUT, '_selftest.mp4')}`));
   const v = j.streams.find(s => s.codec_type === 'video'), a = j.streams.find(s => s.codec_type === 'audio');
   assert.strictEqual(v.codec_name, 'h264'); assert.strictEqual(v.pix_fmt, 'yuv420p'); assert.strictEqual(v.width, 1920); assert.strictEqual(v.height, 1080);
   assert.strictEqual(v.nb_frames, '30'); assert(Math.abs(parseFloat(v.duration) - 1) < 0.05); assert.strictEqual(a.codec_name, 'aac');

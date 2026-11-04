@@ -2,8 +2,9 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+const path = require('node:path');
 const context = vm.createContext({ window: {} });
-for (const file of ['lib/motion.js', 'lib/timing.js']) vm.runInContext(fs.readFileSync(file, 'utf8'), context);
+for (const file of ['lib/motion.js', 'lib/timing.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
 const { keyframes, beatClock, boil, shots } = context.window.PV;
 const near = (a, b) => assert(Math.abs(a - b) < 1e-10, `${a} != ${b}`);
 const curve = keyframes([[1, [0, 10]], [3, [20, 30]], [4, [10, 20]]]);
