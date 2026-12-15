@@ -6,6 +6,7 @@
      lib/captions  phrase grouping (pure)       lib/footage  t -> frame mapping (pure) + real Chrome: out-of-order seeks give identical pixels
    npm test */
 const { execSync, spawnSync } = require('child_process'), fs = require('fs'), path = require('path'), assert = require('assert');
+const BASH = require('../tools/bash.js');
 const REPO = path.join(__dirname, '..'), P = path.join(REPO, 'projects', '_shortstest'), OUT = path.join(REPO, 'out', '_shortstest');
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: REPO, encoding: 'utf8' });
 const cleanup = () => { fs.rmSync(P, { recursive: true, force: true }); fs.rmSync(OUT, { recursive: true, force: true }); };
@@ -113,9 +114,9 @@ ok('templates/shorts: scaffolds with new-project.sh and renders with no console/
   const name = '_shortstpl', dest = path.join(REPO, 'projects', name), out = path.join(REPO, 'out', name);
   fs.rmSync(dest, { recursive: true, force: true });
   try {
-    let r = run('bash', ['tools/new-project.sh', name, 'shorts']); assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    let r = run(BASH, ['tools/new-project.sh', name, 'shorts']); assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     for (const f of ['cues.json', 'index.html', 'scene.js', 'sound.py', 'vo.json', 'meta.json', 'fonts/anton-400.woff2', 'fonts/LICENSES.md']) assert(fs.existsSync(path.join(dest, f)), 'template file ' + f);
-    r = run('bash', ['tools/new-project.sh', name, 'nope']); assert.strictEqual(r.status, 2, 'unknown template is a usage error'); assert(/no template 'nope'/.test(r.stdout), r.stdout);
+    r = run(BASH, ['tools/new-project.sh', name, 'nope']); assert.strictEqual(r.status, 2, 'unknown template is a usage error'); assert(/no template 'nope'/.test(r.stdout), r.stdout);
     r = run('node', ['tools/render.js', 'projects/' + name, '--stills', '1,9']); assert(r.status === 0 && !/error|404/i.test(r.stdout + r.stderr), r.stdout + r.stderr);
     const dims = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path.join(out, 'stills', 't1.00.png')], { encoding: 'utf8' }).stdout.trim(); assert.strictEqual(dims, '1080,1920');
   } finally { fs.rmSync(dest, { recursive: true, force: true }); fs.rmSync(out, { recursive: true, force: true }); }
